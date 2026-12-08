@@ -1,0 +1,7 @@
+{
+  "name": "sustav-runtime",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "sustav.js",
+  "private": true
+}

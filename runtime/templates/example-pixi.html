@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>__NAME__ — PixiJS</title>
+<style>html, body { margin:0; height:100%; background:#101114; overflow:hidden; }</style>
+<script type="importmap">
+  { "imports": { "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.mjs" } }
+</script>
+</head>
+<body>
+<script type="module">
+  import { Application } from 'pixi.js';
+  import { SustavPixi } from './sustav-pixi.js';
+
+  const app = new Application();
+  await app.init({ resizeTo: window, background: '#101114', antialias: true });
+  document.body.appendChild(app.canvas);
+
+  const hero = await SustavPixi.load('./__NAME__.json');
+  hero.position.set(app.screen.width / 2, app.screen.height * 0.75);
+  app.stage.addChild(hero);
+
+  const names = hero.skeleton.data.animationNames;
+  let current = 0;
+  hero.skeleton.setAnimation(names[current]);
+  // Щелчок — следующая анимация.
+  window.addEventListener('pointerdown', () => {
+    current = (current + 1) % names.length;
+    hero.skeleton.setAnimation(names[current]);
+  });
+
+  app.ticker.add((t) => hero.update(t.deltaMS / 1000));
+</script>
+</body>
+</html>

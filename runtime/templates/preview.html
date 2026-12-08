@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__NAME__ — превью</title>
+<style>
+  :root { --bg:#101114; --panel:#17181c; --surface:#22242a; --text:#e8eaee; --dim:#9ca2ad; --accent:#ff7a1a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px "Segoe UI", system-ui, sans-serif; display:flex; flex-direction:column; height:100vh; }
+  header { background:var(--panel); padding:10px 14px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  header b { margin-right:8px; }
+  button { background:var(--surface); color:var(--text); border:0; padding:6px 12px; font:inherit; cursor:pointer; }
+  button.on { background:var(--accent); color:#121214; font-weight:600; }
+  label { color:var(--dim); display:flex; gap:6px; align-items:center; }
+  canvas { flex:1; width:100%; display:block; }
+  #info { margin-left:auto; color:var(--dim); font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <b>__NAME__</b>
+  <span id="anims"></span>
+  <label>скорость <input id="speed" type="range" min="0" max="2" step="0.05" value="1"></label>
+  <label><input id="loop" type="checkbox" checked> цикл</label>
+  <span id="info"></span>
+</header>
+<canvas id="view"></canvas>
+<script type="module">
+  import { Skeleton, drawCanvas, loadSkeleton } from './sustav.js';
+
+  const { data, atlas } = await loadSkeleton('./__NAME__.json');
+  const skel = new Skeleton(data);
+  const canvas = document.getElementById('view');
+  const ctx = canvas.getContext('2d');
+  const anims = document.getElementById('anims');
+  const play = (name) => {
+    skel.setAnimation(name, document.getElementById('loop').checked);
+    for (const b of anims.children) b.classList.toggle('on', b.textContent === name);
+  };
+  for (const name of data.animationNames) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.onclick = () => play(name);
+    anims.append(b, ' ');
+  }
+  if (data.animationNames.length) play(data.animationNames[0]);
+
+  const b = skel.bounds(skel.setup);
+  let last = performance.now(), frames = 0, fpsT = last;
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    skel.timeScale = +document.getElementById('speed').value;
+    skel.update(dt);
+    const dpr = devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+    const scale = Math.min(canvas.width / (b[2] - b[0]), canvas.height / (b[3] - b[1])) * 0.7;
+    ctx.setTransform(scale, 0, 0, scale, canvas.width / 2 - ((b[0] + b[2]) / 2) * scale, canvas.height / 2 - ((b[1] + b[3]) / 2) * scale);
+    drawCanvas(ctx, skel, atlas);
+    frames++;
+    if (now - fpsT > 500) {
+      document.getElementById('info').textContent =
+        `${skel.animation?.name ?? ''} · кадр ${Math.floor(skel.frame)} · ${Math.round((frames * 1000) / (now - fpsT))} fps`;
+      frames = 0;
+      fpsT = now;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
